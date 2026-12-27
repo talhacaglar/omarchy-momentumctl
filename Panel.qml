@@ -25,7 +25,7 @@ Item {
   readonly property var antiWindModes: ["off", "auto", "max"]
   readonly property var autoPowerOffChoices: ["never", "15", "30", "60"]
   readonly property var eqPresets: ["neutral", "rock", "pop", "dance", "hip-hop", "classical", "movie", "jazz", "harman"]
-  readonly property var transparencyModes: ["off", "adaptive", "custom"]
+  readonly property var transparencyModes: ["off", "transparency", "adaptive", "custom"]
   readonly property string transparencyMode: connected ? service.transparencyMode : ""
   readonly property var soundModes: ["eq", "speech"]
   // Smart Control greys out the EQ and bass boost under Speech Clarity, though
@@ -49,10 +49,11 @@ Item {
     readonly property string fontFamily: root.fontFamily
   }
 
-  // Transparency covers the whole noise control state: off, adaptive, or a
-  // custom level. Anti-wind has nothing to act on with noise control off.
+  // Noise mode covers the whole noise control state: off, transparent
+  // hearing, adaptive, or a custom ANC level. Anti-wind has nothing to act on
+  // with noise control off.
   readonly property var rows: [
-    { key: "transparency", kind: "transparency", choices: transparencyModes, property: "transparencyMode", icon: 0xf07c5, primaryText: strings.t("row.transparency"), secondaryText: "transparency off adaptive custom noise", section: "Noise control" }
+    { key: "transparency", kind: "transparency", choices: transparencyModes, property: "transparencyMode", icon: 0xf07c5, primaryText: strings.t("row.noiseMode"), secondaryText: "noise mode noise control off transparency transparent hearing adaptive custom", section: "Noise control" }
   ].concat(transparencyMode !== "off" ? [
     { key: "anti-wind", kind: "choice", choices: antiWindModes, property: "antiWind", icon: 0xf059d, primaryText: strings.t("row.antiWind"), secondaryText: "anti wind off auto max", section: "Noise control" }
   ] : []).concat(service && service.soundMode !== null ? [
@@ -523,7 +524,7 @@ Item {
       }
 
       // The level only applies in custom mode, so the slider and stepper stay
-      // disabled for off and adaptive.
+      // disabled for off, transparency and adaptive.
       Row {
         id: levelRow
         visible: controlRow.modelData.kind === "transparency"
@@ -679,7 +680,7 @@ Item {
       MouseArea { anchors.fill: parent; onClicked: {} }
 
       // FilterablePanel leaves Left and Right unhandled, so they reach this
-      // item and adjust the transparency or choice row under the cursor.
+      // item and adjust the level or choice row under the cursor.
       Item {
         anchors.fill: parent
         Keys.onPressed: function(event) {

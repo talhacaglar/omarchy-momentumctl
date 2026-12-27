@@ -95,9 +95,11 @@ const statusCommand = Command.make(
     yield* Console.log(
       [
         `Battery: ${status.battery}%`,
+        `Noise mode: ${status.noiseMode}`,
         `ANC: ${onOff(status.anc)}`,
         `Adaptive: ${onOff(status.adaptive)}`,
-        `Transparency: ${status.transparency}%`,
+        `Transparent hearing: ${onOff(status.transparentHearing)}`,
+        `ANC level: ${status.transparency}%`,
         `Anti-wind: ${status.antiWind}`,
         `Bass boost: ${onOff(status.bassBoost)}`,
         `Sound mode: ${status.soundMode ?? "unsupported"}`,
@@ -131,10 +133,21 @@ const setCommand = Command.make("set").pipe(
     Command.make("adaptive", toggle, ({ state }) =>
       withHeadset(Headset.setAdaptive(state)),
     ).pipe(
-      Command.withDescription("Let the headset choose the transparency level"),
+      Command.withDescription(
+        "Let the headset adapt noise cancelling to your surroundings",
+      ),
     ),
     Command.make(
-      "transparency",
+      "noise-mode",
+      { mode: Argument.Literals("mode", Headset.noiseModes) },
+      ({ mode }) => withHeadset(Headset.setNoiseMode(mode)),
+    ).pipe(
+      Command.withDescription(
+        "Set noise control: off, transparent hearing, adaptive or custom",
+      ),
+    ),
+    Command.make(
+      "noise-level",
       {
         level: Argument.Int("level").pipe(
           Argument.withDescription("0 blocks the most, 100 lets the most in"),
@@ -145,8 +158,8 @@ const setCommand = Command.make("set").pipe(
           ),
         ),
       },
-      ({ level }) => withHeadset(Headset.setTransparency(level)),
-    ).pipe(Command.withDescription("Set the custom transparency level")),
+      ({ level }) => withHeadset(Headset.setNoiseLevel(level)),
+    ).pipe(Command.withDescription("Set the custom noise cancelling level")),
     Command.make(
       "anti-wind",
       { mode: Argument.Literals("mode", Headset.antiWindModes) },

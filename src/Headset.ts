@@ -8,6 +8,8 @@ const Command = {
   setAnc: 0x1a04,
   getTransparency: 0x1a03,
   setTransparency: 0x1a02,
+  getTransparentHearing: 0x1805,
+  setTransparentHearing: 0x1804,
   getNoiseTable: 0x1a01,
   setNoiseTable: 0x1a00,
   // A "disabled" flag, so 0 means the touch controls are on.
@@ -78,6 +80,15 @@ export const soundModes = ["eq", "speech"] as const;
 
 export type SoundMode = (typeof soundModes)[number];
 
+export const noiseModes = [
+  "off",
+  "transparency",
+  "adaptive",
+  "custom",
+] as const;
+
+export type NoiseMode = (typeof noiseModes)[number];
+
 // One-byte switches, as [get, set] command pairs.
 export const switches = {
   "auto-answer": [0x080b, 0x080a],
@@ -103,7 +114,11 @@ export interface Status {
   readonly battery: number;
   readonly anc: boolean;
   readonly adaptive: boolean;
+  /** The headset's custom noise cancelling level, 0 (most cancellation) to 100. */
   readonly transparency: number;
+  /** Transparent Hearing. Null when the firmware rejects the command. */
+  readonly transparentHearing: boolean | null;
+  readonly noiseMode: NoiseMode;
   readonly antiWind: AntiWind | "unknown";
   readonly autoAnswer: boolean;
   readonly comfortCall: boolean;
@@ -150,6 +165,23 @@ const writeByte = Effect.fnUntraced(function* (command: number, value: number) {
   const session = yield* Session;
   yield* session.request(command, Uint8Array.of(value));
 });
+
+const transparentHearing = firstByte(Command.getTransparentHearing).pipe(
+  Effect.map((value) => value !== 0),
+);
+
+const noiseModeOf = (
+  anc: boolean,
+  adaptive: boolean,
+  transparent: boolean | null,
+): NoiseMode =>
+  !anc
+    ? "off"
+    : transparent === true
+      ? "transparency"
+      : adaptive
+        ? "adaptive"
+        : "custom";
 
 const noiseTable = Effect.gen(function* () {
   const session = yield* Session;
@@ -243,12 +275,17 @@ export const status = Effect.gen(function* () {
   const table = yield* noiseTable;
   const gains = yield* optional(eq);
   const audio = yield* Audio.status(session.address);
+  const anc = (yield* firstByte(Command.getAnc)) !== 0;
+  const adaptive = table[NoiseField.adaptive] !== 0;
+  const transparent = yield* optional(transparentHearing);
 
   return {
     battery: yield* firstByte(Command.battery),
-    anc: (yield* firstByte(Command.getAnc)) !== 0,
-    adaptive: table[NoiseField.adaptive] !== 0,
+    anc,
+    adaptive,
     transparency: yield* firstByte(Command.getTransparency),
+    transparentHearing: transparent,
+    noiseMode: noiseModeOf(anc, adaptive, transparent),
     antiWind: antiWindModes[table[NoiseField.antiWind] ?? -1] ?? "unknown",
     autoAnswer: (yield* firstByte(switches["auto-answer"][0])) !== 0,
     comfortCall: (yield* firstByte(switches["comfort-call"][0])) !== 0,
@@ -278,11 +315,64 @@ export const setAnc = (on: boolean) => writeByte(Command.setAnc, on ? 1 : 0);
 export const setAdaptive = (on: boolean) =>
   writeNoiseField(NoiseField.adaptive, on ? 1 : 0);
 
-export const setAntiWind = (mode: AntiWind) =>
-  writeNoiseField(NoiseField.antiWind, antiWindModes.indexOf(mode));
+export const setNoiseMode = Effect.fnUntraced(function* (mode: NoiseMode) {
+  const session = yield* Session;
+  const anc = (yield* firstByte(Command.getAnc)) !== 0;
 
-export const setTransparency = (level: number) =>
-  writeByte(Command.setTransparency, level);
+  if (mode === "off") {
+    if (anc) yield* writeByte(Command.setAnc, 0);
+
+    return;
+  }
+
+  const transparent = yield* optional(transparentHearing);
+
+  if (mode === "transparency") {
+    if (!anc) {
+      // ANC must be on for Transparent Hearing, and turning it on clears it.
+      yield* writeByte(Command.setAnc, 1);
+      yield* writeByte(Command.setTransparentHearing, 1);
+    } else if (transparent !== true) {
+      yield* writeByte(Command.setTransparentHearing, 1);
+    }
+
+    return;
+  }
+
+  if (anc && transparent === true) {
+    yield* writeByte(Command.setTransparentHearing, 0);
+  }
+
+  if (!anc) yield* writeByte(Command.setAnc, 1);
+
+  const wantAdaptive = mode === "adaptive";
+  const table = yield* noiseTable;
+  const adaptive = table[NoiseField.adaptive] !== 0;
+
+  if (adaptive !== wantAdaptive) {
+    table[NoiseField.adaptive] = wantAdaptive ? 1 : 0;
+    yield* session.request(Command.setNoiseTable, table);
+  }
+});
+
+export const setNoiseLevel = Effect.fnUntraced(function* (level: number) {
+  yield* setNoiseMode("custom");
+  const current = yield* firstByte(Command.getTransparency);
+
+  if (current !== level) yield* writeByte(Command.setTransparency, level);
+});
+
+export const setAntiWind = Effect.fnUntraced(function* (mode: AntiWind) {
+  const anc = (yield* firstByte(Command.getAnc)) !== 0;
+  const transparent = yield* optional(transparentHearing);
+  yield* writeNoiseField(NoiseField.antiWind, antiWindModes.indexOf(mode));
+
+  // Writing the noise table clears Transparent Hearing, so put it back when
+  // it was the active mode.
+  if (anc && transparent === true) {
+    yield* writeByte(Command.setTransparentHearing, 1);
+  }
+});
 
 export const setSwitch = (name: Switch, on: boolean) =>
   writeByte(switches[name][1], on ? 1 : 0);

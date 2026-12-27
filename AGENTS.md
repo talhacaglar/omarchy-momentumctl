@@ -33,7 +33,7 @@
 
 ## Safety
 
-- Only use GAIA commands documented in DanSmith888/omarchy-momentum4's `PROTOCOL.md` and already used by the CLI.
+- Only use GAIA commands documented in DanSmith888/omarchy-momentum4's `PROTOCOL.md` or Ariazonaa/momentum-control's protocol notes, and already used by the CLI.
 - Never send `0x0607` (knocks the headset offline), `0x1403` (forgets a paired device), or sweeps of `0x06xx`.
 - Do not add firmware update or factory reset commands.
 - The reverse-engineered control protocol can vary by firmware. Preserve clear disconnected and failed states.

@@ -10,7 +10,7 @@ The `momentum` CLI has no Code Mode namespace or MCP server, so use the CLI with
 It talks to the first connected Bluetooth device named MOMENTUM over RFCOMM (`MOMENTUM_ADDRESS` picks one by address). When it says the headset isn't connected or can't be reached, tell the person to connect it and stop. Don't retry in a loop: commands take a shared lock, and only one runs at a time.
 
 1. Read first with `momentum status --json`. A setting the firmware rejects is `null`: don't set it, and say it's unsupported.
-2. `momentum set <setting> ...` changes one setting. `momentum set --help` lists them: `anc`, `adaptive`, `transparency`, `anti-wind`, `bass-boost`, `sound-mode`, `eq`, `eq-band`, `eq-preset`, `codec`, `call-profile-switch`, `auto-answer`, `auto-power-off`, `comfort-call`, `on-head-detection`, `smart-pause` and `touch-controls`.
+2. `momentum set <setting> ...` changes one setting. `momentum set --help` lists them: `noise-mode`, `noise-level`, `anc`, `adaptive`, `anti-wind`, `bass-boost`, `sound-mode`, `eq`, `eq-band`, `eq-preset`, `codec`, `call-profile-switch`, `auto-answer`, `auto-power-off`, `comfort-call`, `on-head-detection`, `smart-pause` and `touch-controls`. Use `noise-mode` for `off`, `transparency` (Transparent Hearing), `adaptive` or `custom`; `noise-level` sets the custom ANC level (0 blocks the most, 100 the least) and switches to `custom`.
 3. Writes change the person's headset. Only run one when asked, and read `status --json` afterwards to confirm it. Before experimenting, note the current settings so they can be restored.
 4. `codec` and `call-profile-switch` are PipeWire settings on the PC, not the headset. Picking a codec moves the headset to its A2DP profile, and the call profile switch applies to every Bluetooth headset.
 

@@ -6,7 +6,8 @@ description: The momentum commands and how the CLI finds the headset.
 ```bash
 momentum status
 momentum status --json
-momentum set transparency 40
+momentum set noise-mode transparency
+momentum set noise-level 40
 momentum set eq-preset harman
 momentum set eq -3.5 -0.5 2.5 -0.5 -0.5
 momentum set sound-mode speech
@@ -21,7 +22,9 @@ The CLI finds the first connected Bluetooth device named MOMENTUM. Set `MOMENTUM
 
 ## Settings
 
-`momentum set --help` lists them: `anc`, `adaptive`, `transparency`, `anti-wind`, `bass-boost`, `sound-mode`, `eq`, `eq-band`, `eq-preset`, `codec`, `call-profile-switch`, `auto-answer`, `auto-power-off`, `comfort-call`, `on-head-detection`, `smart-pause` and `touch-controls`.
+`momentum set --help` lists them: `noise-mode`, `noise-level`, `anc`, `adaptive`, `anti-wind`, `bass-boost`, `sound-mode`, `eq`, `eq-band`, `eq-preset`, `codec`, `call-profile-switch`, `auto-answer`, `auto-power-off`, `comfort-call`, `on-head-detection`, `smart-pause` and `touch-controls`.
+
+Noise mode is `off`, `transparency` (Transparent Hearing), `adaptive` or `custom`. `noise-level` sets the custom ANC level from 0 (most cancellation) to 100 (least) and switches to `custom`.
 
 ## Codec and call profile
 

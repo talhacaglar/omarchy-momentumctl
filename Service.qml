@@ -15,6 +15,7 @@ Item {
   property int battery: -1
   property bool anc: false
   property bool adaptive: false
+  property bool transparentHearing: false
   property string antiWind: "off"
   property bool autoAnswer: false
   property bool comfortCall: false
@@ -39,11 +40,11 @@ Item {
   property var eq: null
   property var eqPreset: null
   property int transparency: 0
-  // The level the headset reports while adaptive is on is its own, so the
-  // last custom level is kept separately for the slider.
+  // The level the headset reports while adaptive or transparent hearing is on
+  // is its own, so the last custom level is kept separately for the slider.
   property int customTransparency: 0
   property bool statusValid: false
-  readonly property string transparencyMode: !anc ? "off" : (adaptive ? "adaptive" : "custom")
+  readonly property string transparencyMode: !anc ? "off" : (transparentHearing ? "transparency" : (adaptive ? "adaptive" : "custom"))
   property var pendingCommands: []
 
   function parseStatus(text) {
@@ -58,6 +59,7 @@ Item {
     transparency = Math.max(0, Math.min(100, Math.round(values.transparency)))
     anc = values.anc === true
     adaptive = values.adaptive === true
+    transparentHearing = values.transparentHearing === true
     antiWind = String(values.antiWind || "off")
     autoAnswer = values.autoAnswer === true
     comfortCall = values.comfortCall === true
@@ -74,7 +76,7 @@ Item {
     callProfileSwitch = typeof values.callProfileSwitch === "boolean" ? values.callProfileSwitch : null
     eq = Array.isArray(values.eq) ? values.eq : null
     eqPreset = eq === null ? null : String(values.eqPreset || "custom")
-    if (!adaptive) customTransparency = transparency
+    if (!adaptive && !transparentHearing) customTransparency = transparency
     return true
   }
 
@@ -109,19 +111,12 @@ Item {
 
   function setTransparencyMode(mode) {
     if (mode === transparencyMode) return
-    if (mode === "off") setValues([["anc", "off"]])
-    else {
-      var commands = anc ? [] : [["anc", "on"]]
-      if (adaptive !== (mode === "adaptive")) commands.push(["adaptive", mode === "adaptive" ? "on" : "off"])
-      setValues(commands)
-    }
+    if (mode === "custom") setValues([["noise-mode", "custom"], ["noise-level", customTransparency]])
+    else setValue("noise-mode", mode)
   }
 
   function setCustomTransparency(value) {
-    var commands = anc ? [] : [["anc", "on"]]
-    if (adaptive) commands.push(["adaptive", "off"])
-    commands.push(["transparency", value])
-    setValues(commands)
+    setValue("noise-level", value)
   }
 
   Process {

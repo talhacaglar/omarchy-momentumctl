@@ -4,7 +4,7 @@ A CLI and Omarchy control panel for Sennheiser Momentum 4 headphones. The panel
 shows the headset battery and firmware version, the Bluetooth codec and sample
 rate PipeWire is using, and controls:
 
-- Noise control: transparency (off, adaptive or a custom level) and anti-wind
+- Noise control: noise mode (off, transparent hearing, adaptive or a custom ANC level) and anti-wind
 - Sound: sound mode (graphic EQ or Speech Clarity), bass boost, the
   equaliser's presets and band sliders, and the Bluetooth codec. Like Smart
   Control, the panel disables bass boost and the equaliser under Speech Clarity
@@ -33,7 +33,8 @@ Install `momentum-bin` or `momentum-git` from the AUR, or a package from the
 
 ```bash
 momentum status
-momentum set transparency 40
+momentum set noise-mode transparency
+momentum set noise-level 40
 momentum set eq-preset harman
 momentum set eq -3.5 -0.5 2.5 -0.5 -0.5
 momentum set sound-mode speech
@@ -123,6 +124,10 @@ official Sennheiser API. This project builds on:
 - [momentum4-control](https://github.com/f3Y0/momentum4-control) by f3Y0
   (MIT), the source of the protocol constants and the RFCOMM channel-probing
   approach.
+- [momentum-control](https://github.com/Ariazonaa/momentum-control) by
+  Ariazonaa (MIT), whose hardware findings map Transparent Hearing to
+  `0x1804`/`0x1805` and document how it interacts with ANC and the noise
+  table.
 - [momentumctl](https://github.com/gjabell/momentumctl) by Galen Abell (MIT),
   which the panel used before the `momentum` CLI, and the source of the
   battery, on-head, auto-answer, Smart Pause and Comfort Call command IDs.
