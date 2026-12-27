@@ -42,7 +42,9 @@ Item {
   property int transparency: 0
   // The level the headset reports while adaptive or transparent hearing is on
   // is its own, so the last custom level is kept separately for the slider.
-  property int customTransparency: 0
+  // Defaults to the level Transparent Hearing leaves on the headset until a
+  // custom level is seen.
+  property int customTransparency: 100
   property bool statusValid: false
   readonly property string transparencyMode: !anc ? "off" : (transparentHearing ? "transparency" : (adaptive ? "adaptive" : "custom"))
   property var pendingCommands: []

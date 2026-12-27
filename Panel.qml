@@ -672,7 +672,7 @@ Item {
 
     Rectangle {
       anchors.centerIn: parent
-      width: Math.min(Style.space(430), parent.width - Style.space(32))
+      width: Math.min(Style.space(500), parent.width - Style.space(32))
       height: Math.min(contentColumn.implicitHeight + Style.space(32), Style.space(670), parent.height - Style.space(32))
       color: Commons.Color.background
       radius: Style.space(8)
